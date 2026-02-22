@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quiz Battle Royal</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2196f3 0%, #21cbf3 100%);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: #333;
+        }
+        #container {
+            background: #ffffffee;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(0,0,0,.2);
+            width: 90vw;
+            max-width: 620px;
+            text-align: center;
+        }
+        .choice {
+            display: block;
+            margin: .5rem 0;
+            padding: .75rem 1rem;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background .2s, transform .1s;
+        }
+        .choice:hover { transform: scale(1.02); }
+        .choice.correct {
+            background: #c8e6c9;
+            border-color: #388e3c;
+            color: #2e7d32;
+        }
+        .choice.wrong {
+            background: #ffcdd2;
+            border-color: #d32f2f;
+            color: #c62828;
+        }
+        #timer {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+        }
+        #score {
+            font-size: 1.5rem;
+            margin-top: 1rem;
+        }
+        button {
+            padding: .75rem 1.5rem;
+            font-size: 1rem;
+            border: none;
+            border-radius: 4px;
+            background: #1976d2;
+            color: #fff;
+            cursor: pointer;
+            transition: background .2s;
+        }
+        button:hover { background: #1565c0; }
+        #categories button { margin: .25rem; }
+        /* background music control */
+        audio#bgMusic { display: none; }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <h1>Quiz Battle Royal</h1>
+        <div id="categories">
+            <p>Pilih kategori:</p>
+            <button onclick="choose('mlbb',10)">MLBB</button>
+            <button onclick="choose('sejarah1',10)">Sejarah</button>
+            <button onclick="choose('bahasa',10)">Bahasa Indonesia</button>
+            <button onclick="choose('matematika',45)">Matematika</button>
+            <button onclick="choose('sejarah2',10)">Sejarah (lain)</button>
+            <button onclick="choose('ww2',10)">WW2</button>
+        </div>
+        <div id="quiz" style="display:none;">
+            <div id="timer"></div>
+            <div id="question"></div>
+            <div id="choices"></div>
+            <div id="score"></div>
+        </div>
+        <audio id="correctSound" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg"></audio>
+        <audio id="wrongSound" src="https://actions.google.com/sounds/v1/cartoon/boing.ogg"></audio>
+        <!-- place music files in an "audio" folder, e.g. audio/bg.mp3 -->
+        <audio id="bgMusic" src="audio/bg.mp3" loop></audio>
+    </div>
+
+    <script>
+        const data = {
+            mlbb: [
+                {q: 'Apa role utama Fanny?', c:['Tank','Assassin','Mage','Support'], a:1},
+                {q: 'Hero apa yang memiliki skill cable?', c:['Ling','Gusion','Fanny','Hayabusa'], a:2},
+                {q: 'Spell Retribution biasanya digunakan untuk?', c:['Heal teman','Farming jungle','Shield tim','Teleport'], a:1},
+                {q: 'Buff biru memberikan efek utama?', c:['Pengurangan cooldown & hemat mana','Tambah HP besar','Tambah armor','Tambah critical'], a:0},
+                {q: 'Buff merah memberikan efek?', c:['Mana regen','Damage + efek slow','Shield','Speed permanen'], a:1},
+                {q: 'Lord pertama kali muncul pada menit ke?', c:['5','6','8','10'], a:2},
+                {q: 'Hero Marksman dengan jarak serang jauh di early game?', c:['Layla','Brody','Moskov','Clint'], a:0},
+                {q: 'Item yang sering digunakan untuk mengurangi efek heal lawan adalah?', c:['Blade of Despair','Dominance Ice','Berserker Fury','Immortality'], a:1},
+                {q: 'Hero support dengan kemampuan heal besar untuk tim?', c:['Estes','Chou','Aldous','Saber'], a:0},
+                {q: 'Skill Ultimate biasanya berada di tombol skill ke?', c:['1','2','3','Pasif'], a:2},
+                {q: 'Hero yang terkenal dengan skill hook (menarik musuh)?', c:['Tigreal','Franco','Atlas','Johnson'], a:1},
+                {q: 'Turtle memberikan keuntungan berupa?', c:['Damage true','Gold & EXP untuk tim','Shield permanen','Revive instan'], a:1},
+                {q: 'Hero Assassin yang bisa menghilang dan menyerang cepat?', c:['Hayabusa','Balmond','Fredrinn','Minotaur'], a:0},
+                {q: 'Role yang bertugas membuka map dan menerima damage adalah?', c:['Mage','Assassin','Tank','Marksman'], a:2},
+                {q: 'Fungsi utama Athena Shield adalah?', c:['Tambah lifesteal','Defense terhadap magic damage','Tambah attack speed','Tambah critical'], a:1},
+                {q: 'Hero yang terkenal dengan stack damage sekali pukul makin sakit?', c:['Aldous','Zilong','Rafaela','Lolita'], a:0},
+                {q: 'Tujuan utama menghancurkan turret lawan adalah?', c:['Mendapat skin','Membuka jalan ke base musuh','Menambah mana','Mengurangi cooldown'], a:1},
+                {q: 'Jika base lawan hancur maka?', c:['Game pause','Game restart','Tim tersebut kalah','Tambah gold'], a:2},
+                {q: 'Emblem yang cocok untuk role Tank adalah?', c:['Assassin','Mage','Tank','Marksman'], a:2},
+                {q: 'Gold Lane biasanya cocok untuk role?', c:['Tank','Fighter','Marksman','Support'], a:2}
+            ],
+            sejarah1: [
+                {q:'Kedatangan bangsa Eropa ke Indonesia dilatarbelakangi oleh?', c:['Mencari tanah baru','Gold, Glory, Gospel','Perang dunia','Perdagangan bebas'], a:1},
+                {q:'Bangsa Eropa pertama yang datang ke Indonesia adalah?', c:['Belanda','Inggris','Portugis','Spanyol'], a:2},
+                {q:'VOC didirikan pada tahun?', c:['1596','1602','1700','1800'], a:1},
+                {q:'Hak istimewa yang dimiliki VOC disebut?', c:['Monopoli','Hak veto','Oktroi','Konsesi'], a:2},
+                {q:'Sistem tanam paksa diperkenalkan oleh?', c:['Daendels','Raffles','Van den Bosch','Soekarno'], a:2},
+                {q:'Perang Diponegoro terjadi pada tahun?', c:['1800–1805','1825–1830','1900–1905','1945–1949'], a:1},
+                {q:'Tujuan utama tanam paksa adalah?', c:['Menyejahterakan rakyat','Mengisi kas Belanda','Membantu petani','Menghapus pajak'], a:1},
+                {q:'Organisasi pergerakan nasional pertama adalah?', c:['Sarekat Islam','Indische Partij','Budi Utomo','PNI'], a:2},
+                {q:'Budi Utomo didirikan pada tahun?', c:['1908','1928','1945','1930'], a:0},
+                {q:'Sumpah Pemuda diperingati setiap tanggal?', c:['17 Agustus','1 Juni','28 Oktober','10 November'], a:2},
+                {q:'Tokoh utama Sarekat Islam adalah?', c:['HOS Tjokroaminoto','Soekarno','Moh. Hatta','Ki Hajar Dewantara'], a:0},
+                {q:'Jepang mulai menduduki Indonesia pada tahun?', c:['1930','1940','1942','1945'], a:2},
+                {q:'Organisasi bentukan Jepang untuk membantu perang adalah?', c:['Budi Utomo','PETA','VOC','BPUPKI'], a:1},
+                {q:'BPUPKI dibentuk pada tahun?', c:['1942','1943','1944','1945'], a:3},
+                {q:'Peristiwa Rengasdengklok terjadi pada tanggal?', c:['15 Agustus 1945','16 Agustus 1945','17 Agustus 1945','18 Agustus 1945'], a:1},
+                {q:'Proklamasi Kemerdekaan Indonesia dibacakan pada tanggal?', c:['16 Agustus 1945','17 Agustus 1945','18 Agustus 1945','19 Agustus 1945'], a:1},
+                {q:'Teks proklamasi diketik oleh?', c:['Soekarno','Moh. Hatta','Sayuti Melik','Ahmad Subardjo'], a:2},
+                {q:'Ketua PPKI adalah?', c:['Soekarno','Moh. Hatta','Ki Hajar Dewantara','Agus Salim'], a:0},
+                {q:'Tujuan utama pergerakan nasional adalah?', c:['Membantu Belanda','Mengusir Jepang','Mencapai kemerdekaan Indonesia','Mencari keuntungan'], a:2},
+                {q:'Faktor internal munculnya pergerakan nasional adalah?', c:['Kemenangan Jepang','Politik etis & pendidikan','Perang dunia','Bantuan Belanda'], a:1}
+            ],
+            bahasa: [
+                {q:'Teks anekdot bertujuan untuk?', c:['Memberi informasi ilmiah','Menghibur sekaligus menyindir','Menjelaskan prosedur','Menawarkan barang'], a:1},
+                {q:'Struktur teks anekdot yang benar adalah?', c:['Orientasi – Krisis – Reaksi – Koda','Pernyataan umum – Argumentasi – Penutup','Tesis – Argumentasi – Penegasan ulang','Identifikasi – Deskripsi'], a:0},
+                {q:'Teks eksposisi bertujuan untuk?', c:['Menghibur pembaca','Menceritakan pengalaman','Meyakinkan dengan argumen','Mengajak bernegosiasi'], a:2},
+                {q:'Struktur teks eksposisi terdiri dari?', c:['Orientasi – Komplikasi – Resolusi','Tesis – Argumentasi – Penegasan ulang','Identifikasi – Deskripsi','Pembuka – Isi – Penutup'], a:1},
+                {q:'Kalimat yang menyatakan pendapat disebut?', c:['Fakta','Opini','Data','Bukti'], a:1},
+                {q:'Teks negosiasi bertujuan untuk?', c:['Mencapai kesepakatan bersama','Memberi hiburan','Memberi perintah','Mengkritik pemerintah'], a:0},
+                {q:'Struktur teks negosiasi yang tepat adalah?', c:['Orientasi – Pengajuan – Penawaran – Persetujuan','Tesis – Argumentasi – Penutup','Identifikasi – Deskripsi','Abstraksi – Evaluasi'], a:0},
+                {q:'Debat bertujuan untuk?', c:['Bercanda','Menang tanpa alasan','Mempertahankan pendapat dengan argumen','Menghibur'], a:2},
+                {q:'Orang yang memimpin jalannya debat disebut?', c:['Moderator','Notulen','Juri','Narator'], a:0},
+                {q:'Biografi adalah teks yang berisi tentang?', c:['Cerita fiksi','Riwayat hidup seseorang','Prosedur kerja','Iklan'], a:1},
+                {q:'Autobiografi ditulis oleh?', c:['Orang lain','Wartawan','Tokoh itu sendiri','Guru'], a:2},
+                {q:'Kalimat efektif harus memenuhi syarat?', c:['Bertele-tele','Jelas dan tidak ambigu','Panjang dan rumit','Banyak kata asing'], a:1},
+                {q:'Kata yang menunjukkan hubungan sebab akibat adalah?', c:['Tetapi','Karena','Dan','Atau'], a:1},
+                {q:'Teks prosedur berisi tentang?', c:['Langkah-langkah melakukan sesuatu','Cerita lucu','Riwayat hidup','Iklan'], a:0},
+                {q:'Kata baku yang benar adalah?', c:['Resiko','Aktifitas','Risiko','Karna'], a:2},
+                {q:'Paragraf yang kalimat utamanya di awal disebut?', c:['Deduktif','Induktif','Campuran','Naratif'], a:0},
+                {q:'Paragraf yang kalimat utamanya di akhir disebut?', c:['Deduktif','Induktif','Eksposisi','Argumentasi'], a:1},
+                {q:'Tanda baca yang digunakan di akhir kalimat tanya adalah?', c:['!','.',',','?'], a:3},
+                {q:'Sinonim kata “cermat” adalah?', c:['Teliti','Ceroboh','Malas','Lambat'], a:0},
+                {q:'Antonim kata “optimis” adalah?', c:['Yakin','Percaya','Pesimis','Semangat'], a:2}
+            ],
+            matematika: [
+                {q:'10³ sama dengan…', c:['100','1.000','10.000','1.000.000'], a:1},
+                {q:'10⁶ disebut…', c:['Miliar','Triliun','Juta','Kuadriliun'], a:2},
+                {q:'Miliar sama dengan…', c:['10⁶','10⁹','10¹²','10¹⁵'], a:1},
+                {q:'10¹² disebut…', c:['Miliar','Triliun','Juta','Noniliun'], a:1},
+                {q:'10¹⁵ disebut…', c:['Kuadriliun','Triliun','Kuintiliun','Miliar'], a:0},
+                {q:'10²⁷ disebut…', c:['Septiliun','Oktiliun','Noniliun','Vigintiliun'], a:1},
+                {q:'Noniliun sama dengan…', c:['10²⁷','10³⁰','10³³','10³⁶'], a:1},
+                {q:'10³³ disebut…', c:['Deciliun','Undeciliun','Duodeciliun','Tredeciliun'], a:0},
+                {q:'Googol sama dengan…', c:['10⁹⁰','10¹⁰⁰','10¹²³','10³⁰³'], a:1},
+                {q:'10³⁰³ disebut…', c:['Nonagintiliun','Centiliun','Sexagintiliun','Vigintiliun'], a:1},
+                {q:'Jika 10⁴ × 10³ = …', c:['10⁷','10¹²','10¹','10⁶'], a:0},
+                {q:'Jika 10⁸ ÷ 10³ = …', c:['10⁵','10¹¹','10²⁴','10³'], a:0},
+                {q:'10² × 10⁵ = …', c:['10³','10⁷','10¹⁰','10⁶'], a:1},
+                {q:'10⁰ bernilai…', c:['0','1','10','Tidak terdefinisi'], a:1},
+                {q:'10⁻² sama dengan…', c:['0,01','100','0,1','1'], a:0},
+                {q:'Vigintiliun sama dengan…', c:['10⁶³','10⁶⁰','10⁵⁷','10⁶⁶'], a:0},
+                {q:'10⁹³ disebut…', c:['Trigintiliun','Novemvigintiliun','Quadragintiliun','Googol'], a:0},
+                {q:'Jika 10⁵ × 10⁵ = …', c:['10¹⁰','10²⁵','10⁰','10¹'], a:0},
+                {q:'1 dengan 24 nol disebut…', c:['Septiliun','Octiliun','Noviliun','Noniliun'], a:0},
+                {q:'Jika 10¹⁰⁰ disebut Googol, maka 10¹⁰⁰⁰ disebut…', c:['Megagol','Googolplex','Centiliun','Supergol'], a:1}
+            ],
+            sejarah2: [
+                {q:'Organisasi pergerakan nasional pertama di Indonesia adalah…', c:['Sarekat Islam','Budi Utomo','Indische Partij','Muhammadiyah'], a:1},
+                {q:'Budi Utomo berdiri pada tahun…', c:['1905','1908','1912','1928'], a:1},
+                {q:'Sarekat Islam didirikan oleh…', c:['HOS Tjokroaminoto','Soekarno','Ki Hajar Dewantara','Moh. Hatta'], a:0},
+                {q:'Sumpah Pemuda terjadi pada tanggal…', c:['1 Juni 1945','17 Agustus 1945','28 Oktober 1928','20 Mei 1908'], a:2},
+                {q:'Isi Sumpah Pemuda yang ketiga adalah…', c:['Bertumpah darah satu','Berbangsa satu','Menjunjung bahasa persatuan','Merdeka atau mati'], a:2},
+                {q:'Lagu Indonesia Raya pertama kali diperdengarkan saat…', c:['Proklamasi','Kongres Pemuda II','Sidang BPUPKI','Rengasdengklok'], a:1},
+                {q:'Tokoh yang mengetik naskah proklamasi adalah…', c:['Soekarno','Moh. Hatta','Sayuti Melik','Ahmad Soebardjo'], a:2},
+                {q:'Proklamasi Kemerdekaan Indonesia dibacakan di…', c:['Gedung Pancasila','Rengasdengklok','Jalan Pegangsaan Timur 56','Istana Merdeka'], a:2},
+                {q:'BPUPKI dibentuk oleh…', c:['Indonesia','Jepang','Belanda','Inggris'], a:1},
+                {q:'PPKI dibentuk pada tanggal…', c:['7 Agustus 1945','1 Juni 1945','17 Agustus 1945','28 Oktober 1928'], a:0},
+                {q:'Peristiwa Rengasdengklok terjadi pada tanggal…', c:['16 Agustus 1945','15 Agustus 1945','17 Agustus 1945','18 Agustus 1945'], a:1},
+                {q:'Tujuan Jepang membentuk BPUPKI adalah…', c:['Memberi kemerdekaan penuh','Menarik simpati rakyat Indonesia','Menguasai SDA','Membubarkan organisasi'], a:1},
+                {q:'Ketua BPUPKI adalah…', c:['Soekarno','Moh. Hatta','Dr. Radjiman Wedyodiningrat','Ki Hajar Dewantara'], a:2},
+                {q:'Sidang pertama BPUPKI membahas tentang…', c:['UUD','Presiden','Dasar negara','Kabinet'], a:2},
+                {q:'Pancasila pertama kali dikemukakan oleh…', c:['Moh. Hatta','Soekarno','Soepomo','Ahmad Soebardjo'], a:1},
+                {q:'Peristiwa 10 November 1945 terjadi di…', c:['Jakarta','Bandung','Surabaya','Semarang'], a:2},
+                {q:'Tokoh yang dikenal sebagai Bapak Pendidikan Nasional adalah…', c:['Soekarno','Ki Hajar Dewantara','Moh. Hatta','Agus Salim'], a:1},
+                {q:'Organisasi Indische Partij didirikan oleh…', c:['Tiga Serangkai','Soekarno dan Hatta','Jepang','BPUPKI'], a:0},
+                {q:'Tiga Serangkai terdiri dari Douwes Dekker, Ki Hajar Dewantara, dan…', c:['HOS Tjokroaminoto','Soekarno','Dr. Cipto Mangunkusumo','Agus Salim'], a:2},
+                {q:'Tujuan utama pergerakan nasional adalah…', c:['Mendapat jabatan','Mengusir Jepang','Mencapai kemerdekaan','Mendukung Belanda'], a:2}
+            ],
+            ww2: [
+                {q:'Perang Dunia II dimulai pada tahun…', c:['1935','1937','1939','1941'], a:2},
+                {q:'Peristiwa yang memicu PD II adalah…', c:['Serangan Pearl Harbor','Invasi Jerman ke Polandia','Bom Hiroshima','Perjanjian Versailles'], a:1},
+                {q:'Negara yang memimpin Jerman saat PD II adalah…', c:['Benito Mussolini','Joseph Stalin','Adolf Hitler','Winston Churchill'], a:2},
+                {q:'Blok Poros terdiri dari…', c:['Inggris, AS, Rusia','Jerman, Italia, Jepang','Prancis, Inggris, AS','Rusia, China, AS'], a:1},
+                {q:'Italia dipimpin oleh…', c:['Roosevelt','Mussolini','Hirohito','Stalin'], a:1},
+                {q:'Jepang menyerang pangkalan AS di…', c:['Tokyo','Manila','Pearl Harbor','Hawaii City'], a:2},
+                {q:'Amerika Serikat masuk perang pada tahun…', c:['1939','1940','1941','1942'], a:2},
+                {q:'Uni Soviet dipimpin oleh…', c:['Lenin','Stalin','Trotsky','Khrushchev'], a:1},
+                {q:'Kota pertama yang dijatuhi bom atom adalah…', c:['Berlin','Tokyo','Hiroshima','Nagasaki'], a:2},
+                {q:'PD II berakhir pada tahun…', c:['1944','1945','1946','1947'], a:1},
+                {q:'Pertempuran besar antara Jerman dan Uni Soviet adalah…', c:['Battle of Midway','Battle of Stalingrad','Battle of Normandy','Battle of Berlin'], a:1},
+                {q:'Pendaratan Sekutu di Prancis dikenal sebagai…', c:['D-Day (Normandy)','Blitzkrieg','Pearl Harbor','Tripartite'], a:0},
+                {q:'Organisasi dunia yang dibentuk setelah PD II adalah…', c:['ASEAN','NATO','PBB','Liga Bangsa-Bangsa'], a:2},
+                {q:'Ideologi yang dianut Jerman saat itu adalah…', c:['Liberal','Nazi/Fasis','Komunis','Sosialis Demokrat'], a:1},
+                {q:'Perjanjian Tripartit ditandatangani oleh…', c:['Blok Sekutu','Blok Poros','PBB','NATO'], a:1},
+                {q:'Pertempuran laut besar di Pasifik antara AS dan Jepang adalah…', c:['Midway','Verdun','Somme','Waterloo'], a:0},
+                {q:'Jepang menyerah pada tahun…', c:['1944','1945','1946','1947'], a:1},
+                {q:'Dampak PD II bagi Indonesia adalah…', c:['Belanda semakin kuat','Jepang masuk dan menjajah Indonesia','Indonesia langsung merdeka 1939','Inggris menguasai Indonesia'], a:1},
+                {q:'Setelah Jepang menyerah, Indonesia memproklamasikan kemerdekaan pada…', c:['15 Agustus 1945','16 Agustus 1945','17 Agustus 1945','18 Agustus 1945'], a:2},
+                {q:'Pertempuran terakhir di Eropa yang menandai kekalahan Jerman adalah…', c:['Berlin','Stalingrad','Normandy','Midway'], a:0}
+            ]
+        };
+
+        let currentQuestions = [];
+        let currentIndex = 0;
+        let timer;
+        let timeLeft = 0;
+        let perQuestionTime = 10;
+        let scoreCount = 0;
+
+        function choose(cat,t) {
+            currentQuestions = data[cat].slice();
+            currentIndex = 0;
+            scoreCount = 0;
+            perQuestionTime = t;
+            document.getElementById('categories').style.display='none';
+            document.getElementById('quiz').style.display='block';
+            // autoplay if music exists
+            const bg = document.getElementById('bgMusic');
+            if (bg) { bg.play().catch(()=>{}); }
+            showQuestion();
+        }
+
+        function showQuestion() {
+            if (currentIndex >= currentQuestions.length) {
+                endQuiz();
+                return;
+            }
+            const qObj = currentQuestions[currentIndex];
+            document.getElementById('question').textContent = qObj.q;
+            const choicesDiv = document.getElementById('choices');
+            choicesDiv.innerHTML = '';
+            qObj.c.forEach((text,i) => {
+                const btn = document.createElement('div');
+                btn.className='choice';
+                btn.textContent = text;
+                btn.onclick = () => selectAnswer(i,btn);
+                choicesDiv.appendChild(btn);
+            });
+            startTimer();
+            document.getElementById('score').textContent = '';
+        }
+
+        function startTimer() {
+            clearInterval(timer);
+            timeLeft = perQuestionTime;
+            updateTimerDisplay();
+            timer = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    handleTimeout();
+                }
+            },1000);
+        }
+
+        function updateTimerDisplay() {
+            document.getElementById('timer').textContent = 'Waktu: ' + timeLeft + ' detik';
+        }
+
+        function handleTimeout() {
+            // mark all wrong if not answered
+            const qObj = currentQuestions[currentIndex];
+            const choicesDiv = document.getElementById('choices');
+            Array.from(choicesDiv.children).forEach((el,idx) => {
+                if (idx === qObj.a) {
+                    el.classList.add('correct');
+                } else {
+                    el.classList.add('wrong');
+                }
+            });
+            nextStep();
+        }
+
+        function selectAnswer(i,el) {
+            clearInterval(timer);
+            const qObj = currentQuestions[currentIndex];
+            if (i === qObj.a) {
+                el.classList.add('correct');
+                scoreCount++;
+                document.getElementById('correctSound').play();
+            } else {
+                el.classList.add('wrong');
+                document.getElementById('wrongSound').play();
+                // highlight correct too
+                const choicesDiv = document.getElementById('choices');
+                choicesDiv.children[qObj.a].classList.add('correct');
+            }
+            nextStep();
+        }
+
+        function nextStep() {
+            setTimeout(() => {
+                currentIndex++;
+                showQuestion();
+            }, 1000);
+        }
+
+        function endQuiz() {
+            document.getElementById('question').textContent = 'Quiz selesai!';
+            document.getElementById('choices').innerHTML = '';
+            document.getElementById('timer').textContent = '';
+            document.getElementById('score').textContent = 'Skor: ' + scoreCount + ' / ' + currentQuestions.length;
+            const btn = document.createElement('button');
+            btn.textContent='Kembali';
+            btn.onclick = () => location.reload();
+            document.getElementById('score').appendChild(document.createElement('br'));
+            document.getElementById('score').appendChild(btn);
+        }
+
+    </script>
+</body>
+</html>
